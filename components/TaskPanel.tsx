@@ -295,14 +295,15 @@ export function TaskPanel() {
                   {/* Checkbox - large touch target */}
                   <button
                     onClick={(e) => { e.stopPropagation(); e.preventDefault(); toggleTask(task.id) }}
-                    className={`w-7 h-7 rounded-full border-2 flex items-center justify-center flex-shrink-0 mt-0.5 transition-all ${
+                    className={`w-5 h-5 rounded-full border-2 flex items-center justify-center flex-shrink-0 mt-0.5 transition-all ${
                       task.done
                         ? 'bg-green-500 border-green-500 text-white'
                         : 'border-[var(--text-secondary)] hover:border-[var(--accent)] bg-transparent'
                     }`}
+                    style={{ borderWidth: '2px' }}
                   >
-                    {task.done && <Check size={12} />}
-                    {!task.done && <span className={`w-3 h-3 rounded-full border-1.5 ${taskPri.border || 'border-current'} opacity-60`} style={{ borderWidth: '1.5px' }} />}
+                    {task.done && <Check size={10} />}
+                    {!task.done && <span className="w-1.5 h-1.5 rounded-full opacity-70" />}
                   </button>
 
                   <div className="flex-1 min-w-0">

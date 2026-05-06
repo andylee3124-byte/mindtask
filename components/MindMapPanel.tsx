@@ -129,6 +129,9 @@ export function MindMapPanel() {
   const [selectedNode, setSelectedNode] = useState<string | null>(null)
   const [contextMenu, setContextMenu] = useState<{ nodeId: string; x: number; y: number } | null>(null)
   const [colorMenu, setColorMenu] = useState<{ nodeId: string; x: number; y: number } | null>(null)
+  const [editingMindmapId, setEditingMindmapId] = useState<string | null>(null)
+  const [editingMindmapTitle, setEditingMindmapTitle] = useState('')
+  const [importZoneOpen, setImportZoneOpen] = useState(false)
   const [dragState, setDragState] = useState<DragState>(null)
   const [dropTarget, setDropTarget] = useState<DropTarget>(null)
   const [contextNode, setContextNode] = useState<MindMapNode | null>(null)
@@ -1161,10 +1164,6 @@ export function MindMapPanel() {
                 <button onClick={handleExportXMind} className="p-1.5 rounded-lg glass-card hover:bg-[var(--glass-bg)] transition-all text-[var(--text-secondary)] text-xs font-medium" title="导出 XMind">
                   XMind
                 </button>
-                <label className="p-1.5 rounded-lg glass-card hover:bg-[var(--glass-bg)] transition-all text-[var(--text-secondary)] text-xs font-medium cursor-pointer" title="导入 XMind">
-                  导入
-                  <input type="file" accept=".xmind" className="hidden" onChange={e => { const f = e.target.files?.[0]; if (f) handleImportXMind(f); e.target.value = '' }} />
-                </label>
               </>
             )}
             <button onClick={handleCreateMindMap} className="p-2 rounded-xl bg-[var(--accent)] text-white hover:opacity-90 transition-all" title="新建脑图">
@@ -1173,12 +1172,30 @@ export function MindMapPanel() {
           </div>
         </div>
         <div className="space-y-2">
-          {mindmaps.map(mm => (
-            <div key={mm.id} onClick={() => { setActiveId(mm.id); setSelectedNode(null); setEditingNodeId(null) }} className={`p-3 rounded-xl cursor-pointer text-sm transition-all ${activeId === mm.id ? 'bg-[var(--accent)] text-white shadow-lg' : 'glass-card hover:bg-[var(--glass-bg)]'}`}>
-              <span className="truncate block font-medium">{mm.title}</span>
-              <span className="text-xs opacity-60 mt-1 block">{Object.keys(mm.nodes).length} 节点</span>
-            </div>
-          ))}
+          {mindmaps.map(mm => {
+            const isEditing = editingMindmapId === mm.id
+            return (
+              <div key={mm.id} className={`p-3 rounded-xl cursor-pointer text-sm transition-all ${activeId === mm.id ? 'bg-[var(--accent)] text-white shadow-lg' : 'glass-card hover:bg-[var(--glass-bg)]'}`}
+                onClick={() => { setActiveId(mm.id); setSelectedNode(null); setEditingNodeId(null) }}
+                onDoubleClick={() => { setEditingMindmapId(mm.id); setEditingMindmapTitle(mm.title) }}
+              >
+                {isEditing ? (
+                  <input
+                    className="w-full bg-transparent outline-none text-inherit font-medium"
+                    value={editingMindmapTitle}
+                    onChange={e => setEditingMindmapTitle(e.target.value)}
+                    onBlur={() => { if (editingMindmapTitle.trim()) updateMindMap(mm.id, { title: editingMindmapTitle.trim() }); setEditingMindmapId(null) }}
+                    onKeyDown={e => { if (e.key === 'Enter') { if (editingMindmapTitle.trim()) updateMindMap(mm.id, { title: editingMindmapTitle.trim() }); setEditingMindmapId(null) }; if (e.key === 'Escape') setEditingMindmapId(null) }}
+                    onClick={e => e.stopPropagation()}
+                    autoFocus
+                  />
+                ) : (
+                  <span className="truncate block font-medium">{mm.title}</span>
+                )}
+                {!isEditing && <span className="text-xs opacity-60 mt-1 block">{Object.keys(mm.nodes).length} 节点</span>}
+              </div>
+            )
+          })}
           {mindmaps.length === 0 && (
             <div className="text-center py-16 text-[var(--text-secondary)]">
               <GitBranch size={40} className="mx-auto mb-3 opacity-30" />
@@ -1186,6 +1203,15 @@ export function MindMapPanel() {
               <p className="text-xs mt-1 opacity-60">点击上方 + 创建</p>
             </div>
           )}
+        </div>
+
+        {/* Import section - always visible at bottom */}
+        <div className="mt-4 pt-4 border-t border-[var(--border)]">
+          <label className="w-full flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl glass-card hover:bg-[var(--glass-bg)] transition-all text-sm text-[var(--text-secondary)] cursor-pointer font-medium">
+            <FileDown size={14} />
+            导入 XMind
+            <input type="file" accept=".xmind" className="hidden" onChange={e => { const f = e.target.files?.[0]; if (f) handleImportXMind(f); e.target.value = '' }} />
+          </label>
         </div>
       </aside>
 

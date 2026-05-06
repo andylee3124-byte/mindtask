@@ -122,11 +122,12 @@ export function CalendarPanel({ activeView: viewMode, onViewChange }: Props) {
   }
 
   const getWeekDates = () => {
-    const start = new Date(year, month, 1)
-    start.setDate(start.getDate() - start.getDay())
+    const ref = new Date(currentDate)
+    ref.setDate(1)
+    ref.setDate(ref.getDate() - ref.getDay())
     return Array.from({ length: 7 }, (_, i) => {
-      const d = new Date(start)
-      d.setDate(start.getDate() + i)
+      const d = new Date(ref)
+      d.setDate(ref.getDate() + i)
       return d
     })
   }
@@ -440,12 +441,26 @@ export function CalendarPanel({ activeView: viewMode, onViewChange }: Props) {
       {/* Header */}
       <div className="px-4 py-3 border-b border-[var(--border)] flex items-center justify-between">
         <div className="flex items-center gap-3">
-          <h2 className="text-lg font-semibold">{year}年 {monthNames[month]}</h2>
-          <div className="flex items-center gap-1">
-            <button onClick={prevMonth} className="p-1.5 rounded-lg glass-card hover:bg-[var(--glass-bg)]"><ChevronLeft size={18} /></button>
-            <button onClick={goToday} className="px-3 py-1 rounded-lg glass-card text-sm">今天</button>
-            <button onClick={nextMonth} className="p-1.5 rounded-lg glass-card hover:bg-[var(--glass-bg)]"><ChevronRight size={18} /></button>
-          </div>
+          <h2 className="text-lg font-semibold">
+            {viewMode === 'week' ? (() => {
+              const wd = getWeekDates()
+              return `${wd[0].getMonth()+1}月${wd[0].getDate()}日 - ${wd[6].getMonth()+1}月${wd[6].getDate()}日`
+            })() : `${year}年 ${monthNames[month]}`}
+          </h2>
+          {viewMode === 'month' && (
+            <div className="flex items-center gap-1">
+              <button onClick={prevMonth} className="p-1.5 rounded-lg glass-card hover:bg-[var(--glass-bg)]"><ChevronLeft size={18} /></button>
+              <button onClick={goToday} className="px-3 py-1 rounded-lg glass-card text-sm">今天</button>
+              <button onClick={nextMonth} className="p-1.5 rounded-lg glass-card hover:bg-[var(--glass-bg)]"><ChevronRight size={18} /></button>
+            </div>
+          )}
+          {viewMode === 'week' && (
+            <div className="flex items-center gap-1">
+              <button onClick={prevWeek} className="p-1.5 rounded-lg glass-card hover:bg-[var(--glass-bg)]"><ChevronLeft size={18} /></button>
+              <button onClick={goToday} className="px-3 py-1 rounded-lg glass-card text-sm">今天</button>
+              <button onClick={nextWeek} className="p-1.5 rounded-lg glass-card hover:bg-[var(--glass-bg)]"><ChevronRight size={18} /></button>
+            </div>
+          )}
         </div>
       </div>
 
@@ -469,12 +484,19 @@ export function CalendarPanel({ activeView: viewMode, onViewChange }: Props) {
                   <button key={day}
                     onClick={() => { setSelectedDate(formatDateStr(day)); onViewChange('day') }}
                     onDoubleClick={() => { setSelectedDate(formatDateStr(day)); onViewChange('day') }}
-                    className={`aspect-square p-1.5 rounded-xl flex flex-col items-start transition-all text-sm ${isToday(day) ? 'bg-[var(--accent)] text-white font-semibold shadow-md' : isSel ? 'bg-[var(--glass-bg)] ring-2 ring-[var(--accent)]' : 'hover:bg-[var(--glass-bg)]'}`}>
+                    className={`aspect-square p-1.5 rounded-xl flex flex-col items-start transition-all text-sm overflow-hidden ${isToday(day) ? 'bg-[var(--accent)] text-white font-semibold shadow-md' : isSel ? 'bg-[var(--glass-bg)] ring-2 ring-[var(--accent)]' : 'hover:bg-[var(--glass-bg)]'}`}>
                     <span>{day}</span>
-                    {hasContent && !isToday(day) && (
-                      <div className="flex gap-0.5 mt-0.5 flex-wrap">
-                        {dayTasks.slice(0, 2).map((_, i) => <div key={i} className="w-1.5 h-1.5 rounded-full bg-green-400" />)}
-                        {dayEvents.slice(0, 2).map((_, i) => <div key={i} className="w-1.5 h-1.5 rounded-full bg-blue-400" />)}
+                    {(dayEvents.length > 0 || dayTasks.length > 0) && (
+                      <div className="w-full mt-1 flex flex-col gap-0.5 overflow-hidden">
+                        {dayTasks.slice(0, 1).map(t => (
+                          <div key={t.id} className="text-[9px] truncate px-1 py-0.5 rounded bg-green-500/70 text-white leading-tight">{t.text}</div>
+                        ))}
+                        {dayEvents.slice(0, 1).map(ev => (
+                          <div key={ev.id} className="text-[9px] truncate px-1 py-0.5 rounded text-white leading-tight" style={{ backgroundColor: getCategoryColor(ev.color).accent }}>{ev.title}</div>
+                        ))}
+                        {dayEvents.length + dayTasks.length > 2 && (
+                          <div className="text-[8px] opacity-70 px-1">+{dayEvents.length + dayTasks.length - 2}</div>
+                        )}
                       </div>
                     )}
                   </button>
