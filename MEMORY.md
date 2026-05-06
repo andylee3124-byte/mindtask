@@ -45,11 +45,25 @@
 - ❌ 做实时同步功能（复杂，先专注体验）
 - ❌ 买服务器域名（等真的需要对外运营）
 
+## Supabase 云端同步
+- Project URL: https://edzizptpsapwsoiclbuv.supabase.co
+- anon key: eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImVkeml6cHRwc2Fwd3NvaWNsYnV2Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3NzgwNDQwNjEsImV4cCI6MjA5MzYyMDA2MX0.VjeWKjkniaIS8L2DL96wuY9pqYsdok8ivQbUiUzakx8
+- service_role key: eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImVkeml6cHRwc2Fwd3NvaWNsYnV2Iiwicm9sZSI6InNlcnZpY2Vfcm9sZSIsImlhdCI6MTc3ODA0NDA2MSwiZXhwIjoyMDkzNjIwMDYxfQ.WAunkdF3AnEhiJ8G1zbb355Iac6rksgJ1USfaoMcAK0
+- 认证方式：邮箱 + 密码
+- 同步逻辑：mergeDB（更新优先），debounce 3s 自动推送
+
 ## 技术债务清单（未来要加）
-1. 数据 schemaVersion 标记（平滑升级数据结构）
-2. 完整 JSON 导入/导出功能
-3. 浏览器 Notification API（任务到期提醒）
-4. 组件与数据层严格解耦（检查无组件直接读 localStorage）
+1. 数据 schemaVersion 标记（已完成 ✅）
+2. 完整 JSON 导入/导出功能（已完成 ✅）
+3. 浏览器 Notification API（已完成 ✅）
+4. 组件与数据层严格解耦（已完成 ✅，所有数据通过 useDB()）
+
+## 数据库表（Supabase）
+- public.mindmaps：脑图数据
+- public.tasks：任务数据
+- public.events：日历数据
+- public.profiles：用户资料
+- RLS 已配置，用户只能访问自己的数据
 
 ## 产品功能优先级参考
 
