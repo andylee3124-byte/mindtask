@@ -1,0 +1,12 @@
+import { createClient } from '@supabase/supabase-js'
+
+const supabaseUrl = 'https://edzizptpsapwsoiclbuv.supabase.co'
+const supabaseAnonKey = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImVkeml6cHRwc2Fwd3NvaWNsYnV2Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3NzgwNDQwNjEsImV4cCI6MjA5MzYyMDA2MX0.VjeWKjkniaIS8L2DL96wuY9pqYsdok8ivQbUiUzakx8'
+
+export const supabase = createClient(supabaseUrl, supabaseAnonKey)
+
+export const supabaseAdmin = createClient(
+  supabaseUrl,
+  'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImVkeml6cHRwc2Fwd3NvaWNsYnV2Iiwicm9sZSI6InNlcnZpY2Vfcm9sZSIsImlhdCI6MTc3ODA0NDA2MSwiZXhwIjoyMDkzNjIwMDYxfQ.WAunkdF3AnEhiJ8G1zbb355Iac6rksgJ1USfaoMcAK0',
+  { global: { headers: { apikey: 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImVkeml6cHRwc2Fwd3NvaWNsYnV2Iiwicm9sZSI6InNlcnZpY2Vfcm9sZSIsImlhdCI6MTc3ODA0NDA2MSwiZXhwIjoyMDkzNjIwMDYxfQ.WAunkdF3AnEhiJ8G1zbb355Iac6rksgJ1USfaoMcAK0' } } }
+)

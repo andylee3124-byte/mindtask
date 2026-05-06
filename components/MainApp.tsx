@@ -5,13 +5,15 @@ import { Sun, Moon, Monitor, Settings, X, Mic, Zap, PanelsTopLeft, ListTodo, Lay
 import { ThemeToggle } from './ThemeToggle'
 import { AICommandPanel } from './AICommandPanel'
 import { useDB } from '@/lib/db'
+import { useAuth, signUp, signIn, signOut } from '@/lib/auth'
 import { useTaskNotifications, requestNotificationPermission, notificationsSupported } from '@/lib/notifications'
 
 type Tab = 'mindmap' | 'tasks' | 'calendar'
 type ViewMode = 'month' | 'week' | 'day'
 
 export function MainApp() {
-  const { db, setTheme, exportDB, importDB } = useDB()
+  const { user, loading: authLoading } = useAuth()
+  const { db, setTheme, exportDB, importDB, userId, syncStatus, syncNow, setUserId } = useDB()
   const [activeTab, setActiveTab] = useState<Tab>('mindmap')
   const [settingsOpen, setSettingsOpen] = useState(false)
   const [activeView, setActiveView] = useState<ViewMode>('day')
@@ -63,6 +65,33 @@ export function MainApp() {
                 <div className="text-2xl font-bold text-[var(--accent)]">{Object.keys(db.events).length}</div>
                 <div className="text-xs text-[var(--text-secondary)] mt-1">日历</div>
               </div>
+            </div>
+
+            {/* Account & Sync */}
+            <div>
+              <label className="text-sm font-medium text-[var(--text-secondary)] mb-2 block">账号同步</label>
+              {authLoading ? (
+                <div className="text-sm text-[var(--text-secondary)] py-2">加载中...</div>
+              ) : user ? (
+                <div className="space-y-2">
+                  <div className="flex items-center justify-between">
+                    <span className="text-sm">已登录：{user.username || user.email}</span>
+                    <span className={`text-xs px-2 py-0.5 rounded-full ${syncStatus === 'syncing' ? 'bg-yellow-500/20 text-yellow-400' : syncStatus === 'error' ? 'bg-red-500/20 text-red-400' : 'bg-green-500/20 text-green-400'}`}>
+                      {syncStatus === 'syncing' ? '同步中...' : syncStatus === 'error' ? '同步失败' : '已同步'}
+                    </span>
+                  </div>
+                  <div className="flex gap-2">
+                    <button onClick={() => syncNow()} className="flex-1 py-2 rounded-2xl bg-[var(--accent)] text-white text-sm font-medium disabled:opacity-50" disabled={syncStatus === 'syncing'}>
+                      立即同步
+                    </button>
+                    <button onClick={async () => { await signOut(); setUserId(null) }} className="flex-1 py-2 rounded-2xl glass text-sm">
+                      退出登录
+                    </button>
+                  </div>
+                </div>
+              ) : (
+                <AuthPanel onSuccess={(uid) => setUserId(uid)} />
+              )}
             </div>
 
             {/* Data backup */}
@@ -225,5 +254,83 @@ export function MainApp() {
 
       {renderSettings()}
     </div>
+  )
+}
+
+// ---- Auth Panel (inline in settings) ----
+function AuthPanel({ onSuccess }: { onSuccess: (userId: string) => void }) {
+  const [mode, setMode] = useState<'login' | 'register'>('login')
+  const [email, setEmail] = useState('')
+  const [password, setPassword] = useState('')
+  const [username, setUsername] = useState('')
+  const [error, setError] = useState('')
+  const [loading, setLoading] = useState(false)
+
+  const handleSubmit = async (e: React.FormEvent) => {
+    e.preventDefault()
+    setError('')
+    setLoading(true)
+    try {
+      if (mode === 'register') {
+        const res = await signUp(email, password, username)
+        if (res.error) { setError(res.error); return }
+        // After register, sign in
+        const res2 = await signIn(email, password)
+        if (res2.error) { setError(res2.error); return }
+      } else {
+        const res = await signIn(email, password)
+        if (res.error) { setError(res.error); return }
+      }
+      const { data: { user } } = await import('@/lib/supabase').then(m => m.supabase.auth.getUser())
+      if (user) onSuccess(user.id)
+    } finally {
+      setLoading(false)
+    }
+  }
+
+  return (
+    <form onSubmit={handleSubmit} className="space-y-3">
+      {mode === 'register' && (
+        <input
+          type="text"
+          placeholder="用户名"
+          value={username}
+          onChange={e => setUsername(e.target.value)}
+          className="w-full px-4 py-3 rounded-2xl glass-card text-sm outline-none"
+          required
+        />
+      )}
+      <input
+        type="email"
+        placeholder="邮箱"
+        value={email}
+        onChange={e => setEmail(e.target.value)}
+        className="w-full px-4 py-3 rounded-2xl glass-card text-sm outline-none"
+        required
+      />
+      <input
+        type="password"
+        placeholder="密码"
+        value={password}
+        onChange={e => setPassword(e.target.value)}
+        className="w-full px-4 py-3 rounded-2xl glass-card text-sm outline-none"
+        required
+        minLength={6}
+      />
+      {error && <p className="text-red-400 text-xs">{error}</p>}
+      <button
+        type="submit"
+        disabled={loading}
+        className="w-full py-3 rounded-2xl bg-[var(--accent)] text-white text-sm font-medium disabled:opacity-50"
+      >
+        {loading ? '处理中...' : mode === 'login' ? '登录' : '注册'}
+      </button>
+      <p className="text-center text-xs text-[var(--text-secondary)]">
+        {mode === 'login' ? '还没有账号？' : '已有账号？'}
+        <button type="button" onClick={() => { setMode(mode === 'login' ? 'register' : 'login'); setError('') }} className="ml-1 text-[var(--accent)]">
+          {mode === 'login' ? '注册' : '登录'}
+        </button>
+      </p>
+    </form>
   )
 }

@@ -1,10 +1,13 @@
 'use client'
 
-import React, { createContext, useContext, useEffect, useState, useCallback } from 'react'
+import React, { createContext, useContext, useEffect, useState, useCallback, useRef } from 'react'
 import { DB, loadDB, saveDB, MindMap, Task, CalendarEvent, MindMapNode, generateId, getDefaultDB, exportDB as exportDBFunc, importDB as importDBFunc } from './types'
+import { pushDB, pullDB, mergeDB } from './sync'
 
 interface DBContextType {
   db: DB
+  userId: string | null
+  syncStatus: 'idle' | 'syncing' | 'error'
   createMindMap: (title: string) => MindMap
   updateMindMap: (id: string, updates: Partial<MindMap>) => void
   deleteMindMap: (id: string) => void
@@ -19,6 +22,8 @@ interface DBContextType {
   reloadDB: () => void
   exportDB: () => string
   importDB: (json: string) => void
+  setUserId: (id: string | null) => void
+  syncNow: () => Promise<void>
 }
 
 const DBContext = createContext<DBContextType | null>(null)
@@ -31,15 +36,84 @@ export function useDB() {
 
 export function DBProvider({ children }: { children: React.ReactNode }) {
   const [db, setDB] = useState<DB>(getDefaultDB)
+  const [userId, setUserId] = useState<string | null>(null)
+  const [syncStatus, setSyncStatus] = useState<'idle' | 'syncing' | 'error'>('idle')
+  const syncTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null)
+  const isSyncingRef = useRef(false)
 
+  // Load initial DB
   useEffect(() => {
     const loaded = loadDB()
     setDB(loaded)
   }, [])
 
+  // Persist to localStorage on every change
   useEffect(() => {
     saveDB(db)
   }, [db])
+
+  // Persist to localStorage on every change
+  useEffect(() => {
+    saveDB(db)
+  }, [db])
+
+  // When userId changes (login/logout), pull cloud data and merge
+  useEffect(() => {
+    if (!userId) return
+    if (isSyncingRef.current) return
+    isSyncingRef.current = true
+    setSyncStatus('syncing')
+    mergeDB(db, userId).then(result => {
+      if (result.error) {
+        // If no cloud data yet, push local
+        if (result.error.includes('does not exist') || result.error.includes('No rows')) {
+          pushDB(db, userId).then(() => setSyncStatus('idle')).catch(() => setSyncStatus('error'))
+        } else {
+          setSyncStatus('error')
+        }
+      } else {
+        setDB(result.mergedDB)
+        setSyncStatus('idle')
+      }
+      isSyncingRef.current = false
+    }).catch(() => {
+      isSyncingRef.current = false
+      setSyncStatus('error')
+    })
+  }, [userId])
+
+  // Auto-sync to cloud when userId is set and db changes
+  useEffect(() => {
+    if (!userId) return
+    if (syncTimerRef.current) clearTimeout(syncTimerRef.current)
+    syncTimerRef.current = setTimeout(() => {
+      if (!isSyncingRef.current) {
+        pushDB(db, userId).catch(() => {})
+      }
+    }, 3000) // debounce 3s
+    return () => {
+      if (syncTimerRef.current) clearTimeout(syncTimerRef.current)
+    }
+  }, [db, userId])
+
+  const syncNow = useCallback(async () => {
+    if (!userId || isSyncingRef.current) return
+    isSyncingRef.current = true
+    setSyncStatus('syncing')
+    try {
+      const result = await mergeDB(db, userId)
+      if (result.error) {
+        setSyncStatus('error')
+      } else {
+        setDB(result.mergedDB)
+        setSyncStatus('idle')
+      }
+    } catch {
+      setSyncStatus('error')
+    } finally {
+      isSyncingRef.current = false
+    }
+  }, [db, userId])
 
   const createMindMap = useCallback((title: string): MindMap => {
     const id = generateId()
@@ -196,7 +270,11 @@ export function DBProvider({ children }: { children: React.ReactNode }) {
       importDB: (json: string) => {
         importDBFunc(json)
         setDB(loadDB())
-      }
+      },
+      setUserId,
+      syncNow,
+      syncStatus,
+      userId
     }}>
       {children}
     </DBContext.Provider>
