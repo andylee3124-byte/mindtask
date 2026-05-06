@@ -156,6 +156,7 @@ export function TaskPanel() {
   const [filter, setFilter] = useState<FilterMode>('all')
   const [sort, setSort] = useState<SortMode>('date')
   const [sheetOpen, setSheetOpen] = useState(false)
+  const [newTaskText, setNewTaskText] = useState('')
   const [editingTask, setEditingTask] = useState<any>(null)
   const [swipedTaskId, setSwipedTaskId] = useState<string | null>(null)
 
@@ -280,6 +281,22 @@ export function TaskPanel() {
 
       {/* Task list */}
       <div className="flex-1 overflow-y-auto px-4 py-3">
+        {/* Inline add input */}
+        <div className="mb-4 flex items-center gap-3">
+          <div className="w-5 h-5 rounded-full border-2 border-[var(--border)] flex-shrink-0 mt-0.5 opacity-40" />
+          <input
+            className="flex-1 px-4 py-3 rounded-2xl glass-card text-sm outline-none placeholder:text-[var(--text-secondary)]"
+            placeholder="添加任务..."
+            value={newTaskText}
+            onChange={e => setNewTaskText(e.target.value)}
+            onKeyDown={e => {
+              if (e.key === 'Enter' && newTaskText.trim()) {
+                const t = createTask(newTaskText.trim())
+                setNewTaskText('')
+              }
+            }}
+          />
+        </div>
         <div className="space-y-3">
           {filteredAndSortedTasks.map(task => {
             const taskPri = PRIORITY_OPTIONS.find(p => p.value === task.priority) || PRIORITY_OPTIONS[1]
@@ -369,14 +386,14 @@ export function TaskPanel() {
         </div>
       </div>
 
-      {/* Floating + button - bottom right, thumb-friendly */}
-      <button
+      {/* Floating + button removed - using inline input instead */}
+      {false && <button
         onClick={() => setSheetOpen(true)}
         className="fixed bottom-24 right-5 w-14 h-14 rounded-full bg-[var(--accent)] text-white shadow-lg flex items-center justify-center active:scale-95 transition-transform z-30"
         style={{ boxShadow: '0 4px 20px rgba(0,113,227,0.4)' }}
       >
         <Plus size={26} />
-      </button>
+      </button>}
 
       {/* Bottom sheet for add */}
       {sheetOpen && <TaskSheet onClose={() => setSheetOpen(false)} />}

@@ -1152,24 +1152,9 @@ export function MindMapPanel() {
       <aside className="w-64 border-r border-[var(--border)] p-4 overflow-y-auto glass flex-shrink-0">
         <div className="flex items-center justify-between mb-4">
           <h2 className="text-sm font-semibold text-[var(--text-secondary)]">脑图列表</h2>
-          <div className="flex items-center gap-1">
-            {active && (
-              <>
-                <button onClick={handleExportMarkdown} className="p-1.5 rounded-lg glass-card hover:bg-[var(--glass-bg)] transition-all text-[var(--text-secondary)] text-xs font-medium" title="导出 Markdown">
-                  MD
-                </button>
-                <button onClick={handleExportPng} className="p-1.5 rounded-lg glass-card hover:bg-[var(--glass-bg)] transition-all text-[var(--text-secondary)] text-xs font-medium" title="导出 PNG">
-                  PNG
-                </button>
-                <button onClick={handleExportXMind} className="p-1.5 rounded-lg glass-card hover:bg-[var(--glass-bg)] transition-all text-[var(--text-secondary)] text-xs font-medium" title="导出 XMind">
-                  XMind
-                </button>
-              </>
-            )}
-            <button onClick={handleCreateMindMap} className="p-2 rounded-xl bg-[var(--accent)] text-white hover:opacity-90 transition-all" title="新建脑图">
-              <Plus size={18} />
-            </button>
-          </div>
+          <button onClick={handleCreateMindMap} className="p-2 rounded-xl bg-[var(--accent)] text-white hover:opacity-90 transition-all" title="新建脑图">
+            <Plus size={18} />
+          </button>
         </div>
         <div className="space-y-2">
           {mindmaps.map(mm => {
@@ -1205,8 +1190,23 @@ export function MindMapPanel() {
           )}
         </div>
 
-        {/* Import section - always visible at bottom */}
+        {/* Export + Import section - always visible at bottom */}
         <div className="mt-4 pt-4 border-t border-[var(--border)]">
+          <div className="flex items-center gap-1 mb-2">
+            {active && (
+              <>
+                <button onClick={handleExportMarkdown} className="flex-1 py-2 rounded-xl glass-card hover:bg-[var(--glass-bg)] transition-all text-xs text-[var(--text-secondary)] font-medium" title="导出 Markdown">
+                  MD
+                </button>
+                <button onClick={handleExportPng} className="flex-1 py-2 rounded-xl glass-card hover:bg-[var(--glass-bg)] transition-all text-xs text-[var(--text-secondary)] font-medium" title="导出 PNG">
+                  PNG
+                </button>
+                <button onClick={handleExportXMind} className="flex-1 py-2 rounded-xl glass-card hover:bg-[var(--glass-bg)] transition-all text-xs text-[var(--text-secondary)] font-medium" title="导出 XMind">
+                  XMind
+                </button>
+              </>
+            )}
+          </div>
           <label className="w-full flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl glass-card hover:bg-[var(--glass-bg)] transition-all text-sm text-[var(--text-secondary)] cursor-pointer font-medium">
             <FileDown size={14} />
             导入 XMind

@@ -120,7 +120,7 @@ export function MainApp() {
 
       {/* Calendar View Switcher — centered below header, only when calendar tab active */}
       {activeTab === 'calendar' && (
-        <div className="flex items-center justify-center py-2 px-4 gap-2 border-b border-[var(--border)]">
+        <div className="flex items-center justify-center gap-2 px-4 py-2 border-b border-[var(--border)]">
           <button
             onClick={() => setActiveView('day')}
             className={`flex items-center justify-center gap-2 px-5 py-2 rounded-xl text-sm font-medium transition-all ${activeView === 'day' ? 'bg-[var(--accent)] text-white shadow-sm' : 'glass text-[var(--text-secondary)]'}`}

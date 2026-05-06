@@ -1,7 +1,7 @@
 'use client'
 
 import React, { useState, useRef } from 'react'
-import { ChevronLeft, ChevronRight, Trash2, Calendar, LayoutGrid, List, MapPin, Clock, ChevronDown, ChevronUp, Copy } from 'lucide-react'
+import { ChevronLeft, ChevronRight, Trash2, Calendar, LayoutGrid, List, MapPin, Clock, ChevronDown, ChevronUp, Copy, Edit3 } from 'lucide-react'
 import { useDB } from '@/lib/db'
 
 type ViewMode = 'month' | 'week' | 'day'
@@ -58,7 +58,15 @@ export function CalendarPanel({ activeView: viewMode, onViewChange }: Props) {
   const [expandedEventId, setExpandedEventId] = useState<string | null>(null)
   const [dragCreate, setDragCreate] = useState<{ date: string; startY: number; endY: number } | null>(null)
   const [dragResize, setDragResize] = useState<{ evId: string; date: string; edge: 'top' | 'bottom'; startY: number } | null>(null)
+  const [dragMove, setDragMove] = useState<{ evId: string; date: string; startTime: string; endTime: string; startY: number; offsetY: number } | null>(null)
   const [contextMenu, setContextMenu] = useState<{ evId: string; x: number; y: number } | null>(null)
+  const [editingEvent, setEditingEvent] = useState<{ ev: EventData } | null>(null)
+  const [editTitle, setEditTitle] = useState('')
+  const [editDate, setEditDate] = useState('')
+  const [editStartTime, setEditStartTime] = useState('09:00')
+  const [editEndTime, setEditEndTime] = useState('10:00')
+  const [editColor, setEditColor] = useState('work')
+  const [editPriority, setEditPriority] = useState<'low' | 'medium' | 'high'>('medium')
   const [newEventDraft, setNewEventDraft] = useState<{ date: string; startHour: number; endHour: number } | null>(null)
   const [eventInput, setEventInput] = useState('')
   const [eventLocation, setEventLocation] = useState('')
@@ -171,12 +179,38 @@ export function CalendarPanel({ activeView: viewMode, onViewChange }: Props) {
       }
       return
     }
+    // --- Drag move: move event to different time slot or day ---
+    if (dragMove) {
+      const rect = calendarRef.current?.getBoundingClientRect()
+      if (!rect) return
+      const newRelativeY = e.clientY - rect.top + dragMove.offsetY
+      const newHour = Math.max(0, Math.min(23, Math.floor((newRelativeY / rect.height) * 24)))
+      const durationH = (() => {
+        const [sh, sm] = dragMove.startTime.split(':').map(Number)
+        const [eh, em] = dragMove.endTime.split(':').map(Number)
+        return (eh * 60 + em) - (sh * 60 + sm)
+      })()
+      const newEndMinutes = Math.min(24 * 60, newHour * 60 + durationH)
+      const newStartTime = `${String(newHour).padStart(2,'0')}:00`
+      const newEndHour = Math.floor(newEndMinutes / 60)
+      const newEndMin = newEndMinutes % 60
+      const newEndTime = `${String(newEndHour).padStart(2,'0')}:${String(newEndMin).padStart(2,'0')}`
+      // Compute which day based on vertical position
+      const dayHeight = rect.height / 7
+      const dayIndex = Math.floor((e.clientY - rect.top) / dayHeight)
+      const weekDates = getWeekDates()
+      const targetDate = weekDates[Math.max(0, Math.min(6, dayIndex))]
+      const targetDateStr = targetDate.toISOString().split('T')[0]
+      updateEvent(dragMove.evId, { startTime: newStartTime, endTime: newEndTime, date: targetDateStr })
+      return
+    }
     if (!dragRef.current) return
     setDragCreate(prev => prev ? { ...prev, endY: e.clientY } : null)
   }
 
   const handleGridMouseUp = () => {
     if (dragResize) { setDragResize(null); return }
+    if (dragMove) { setDragMove(null); return }
     if (!dragRef.current || !dragCreate) { dragRef.current = null; setDragCreate(null); return }
     const rect = calendarRef.current?.getBoundingClientRect()
     if (!rect) { dragRef.current = null; setDragCreate(null); return }
@@ -196,7 +230,7 @@ export function CalendarPanel({ activeView: viewMode, onViewChange }: Props) {
   const handleCreateInline = () => {
     if (!eventInput.trim() || !newEventDraft) return
     const task = createTask(eventInput.trim())
-    updateTask(task.id, { dueDate: newEventDraft.date, dueTime: eventStartTime, priority: eventPriority })
+    updateTask(task.id, { dueDate: newEventDraft.date, dueTime: eventStartTime, dueEndTime: eventEndTime, priority: eventPriority })
     const ev = createEvent(eventInput.trim(), newEventDraft.date, task.id, eventStartTime, eventEndTime, eventLocation, eventPriority)
     updateEvent(ev.id, { color: eventCategory })
     setNewEventDraft(null); setEventInput(''); setEventLocation('')
@@ -282,7 +316,8 @@ export function CalendarPanel({ activeView: viewMode, onViewChange }: Props) {
         key={ev.id}
         className={`absolute rounded-xl px-3 py-2 text-white overflow-hidden cursor-pointer transition-all ${cat.bg} ${isExpanded ? 'z-30 ring-2 ring-white' : 'z-10'}`}
         style={{ top: `${top}%`, height: `${Math.max(height, 6)}%`, minHeight: '32px', left: `${leftPad}px`, right: `${rightPad}px` }}
-        onMouseDown={e => { if (e.button === 0) { e.stopPropagation(); setExpandedEventId(isExpanded ? null : ev.id) } }}
+        onMouseDown={e => { if (e.button === 0) { e.stopPropagation(); e.preventDefault(); setDragMove({ evId: ev.id, date: ev.date, startTime: ev.startTime || '09:00', endTime: ev.endTime || '10:00', startY: e.clientY, offsetY: 0 }) } }}
+        onClick={e => { e.stopPropagation(); if (!isExpanded) setExpandedEventId(ev.id) }}
         onContextMenu={e => handleContextMenu(e, ev.id)}
       >
         {/* Priority bar on right edge */}
@@ -588,16 +623,74 @@ export function CalendarPanel({ activeView: viewMode, onViewChange }: Props) {
         <div className="fixed z-[300] glass-card rounded-xl shadow-2xl py-1 min-w-[140px]"
           style={{ top: contextMenu.y, left: contextMenu.x }}
           onClick={e => e.stopPropagation()}>
-          <button className="w-full px-4 py-2.5 text-sm text-left hover:bg-white/20 flex items-center gap-2" onClick={() => { setExpandedEventId(contextMenu.evId); setContextMenu(null) }}>
-            <ChevronUp size={14} />显示详情
+          <button className="w-full px-4 py-2.5 text-sm text-left hover:bg-white/20 flex items-center gap-2" onClick={() => { setEditTitle(contextMenuEv.title); setEditDate(contextMenuEv.date); setEditStartTime(contextMenuEv.startTime || '09:00'); setEditEndTime(contextMenuEv.endTime || '10:00'); setEditColor(contextMenuEv.color || 'work'); setEditPriority(contextMenuEv.priority || 'medium'); setEditingEvent({ ev: contextMenuEv as EventData }); setContextMenu(null) }}>
+            <Edit3 size={14} />编辑
           </button>
           <button className="w-full px-4 py-2.5 text-sm text-left hover:bg-white/20 flex items-center gap-2" onClick={() => copyEvent(contextMenu.evId)}>
             <Copy size={14} />拷贝日程
           </button>
           <div className="border-t border-[var(--border)]/30 my-1" />
           <button className="w-full px-4 py-2.5 text-sm text-left hover:bg-red-500/20 text-red-400 flex items-center gap-2" onClick={() => handleDeleteEvent(contextMenu.evId)}>
-            <Trash2 size={14} />删除日程
+            <Trash2 size={14} />删除
           </button>
+        </div>
+      )}
+
+      {/* Edit Event Dialog */}
+      {editingEvent && (
+        <div className="fixed inset-0 z-[400] flex items-center justify-center" onClick={() => setEditingEvent(null)}>
+          <div className="absolute inset-0 bg-black/40 backdrop-blur-sm" />
+          <div className="relative glass-card rounded-2xl p-5 w-80 max-w-[90vw]" onClick={e => e.stopPropagation()}>
+            <div className="flex items-center justify-between mb-4">
+              <span className="font-semibold">编辑日程</span>
+              <button onClick={() => setEditingEvent(null)} className="p-1 rounded-lg hover:bg-white/20"><X size={16} /></button>
+            </div>
+            <input
+              className="w-full px-3 py-2.5 rounded-xl glass text-sm mb-3 outline-none"
+              value={editTitle}
+              onChange={e => setEditTitle(e.target.value)}
+              placeholder="日程标题"
+              autoFocus
+            />
+            <div className="flex gap-2 mb-3">
+              <input type="date" className="flex-1 px-3 py-2 rounded-xl glass text-sm outline-none" value={editDate} onChange={e => setEditDate(e.target.value)} />
+            </div>
+            <div className="flex gap-2 mb-3">
+              <div className="flex-1">
+                <label className="text-[10px] text-[var(--text-secondary)] block mb-1">开始</label>
+                <select className="w-full px-3 py-2 rounded-xl glass text-sm outline-none" value={editStartTime} onChange={e => setEditStartTime(e.target.value)}>
+                  {TIME_OPTIONS.map(t => <option key={t} value={t}>{t}</option>)}
+                </select>
+              </div>
+              <div className="flex-1">
+                <label className="text-[10px] text-[var(--text-secondary)] block mb-1">结束</label>
+                <select className="w-full px-3 py-2 rounded-xl glass text-sm outline-none" value={editEndTime} onChange={e => setEditEndTime(e.target.value)}>
+                  {TIME_OPTIONS.map(t => <option key={t} value={t}>{t}</option>)}
+                </select>
+              </div>
+            </div>
+            <div className="mb-3">
+              <label className="text-[10px] text-[var(--text-secondary)] block mb-1">分类</label>
+              <div className="flex gap-1.5">
+                {CATEGORIES.map(c => (
+                  <button key={c.value} onClick={() => setEditColor(c.value)} className={`flex-1 py-2 rounded-xl text-xs font-medium border transition-all ${editColor === c.value ? `${c.bg} text-white border-transparent` : 'glass border-[var(--border)] text-[var(--text-secondary)]'}`}>{c.label}</button>
+                ))}
+              </div>
+            </div>
+            <div className="mb-4">
+              <label className="text-[10px] text-[var(--text-secondary)] block mb-1">优先级</label>
+              <div className="flex gap-1.5">
+                {(['low','medium','high'] as const).map(k => {
+                  const p = PRIORITY_CONFIG[k]
+                  return <button key={k} onClick={() => setEditPriority(k)} className={`flex-1 py-2 rounded-xl text-xs font-medium border transition-all flex items-center justify-center gap-1 ${editPriority === k ? `${p.dot} text-white border-transparent` : 'glass border-[var(--border)] text-[var(--text-secondary)]'}`}>{p.label}</button>
+                })}
+              </div>
+            </div>
+            <div className="flex gap-2">
+              <button onClick={() => { updateEvent(editingEvent.ev.id, { title: editTitle, date: editDate, startTime: editStartTime, endTime: editEndTime, color: editColor, priority: editPriority }); setEditingEvent(null) }} className="flex-1 py-2.5 rounded-xl bg-[var(--accent)] text-white text-sm font-medium">保存</button>
+              <button onClick={() => { setEditingEvent(null) }} className="flex-1 py-2.5 rounded-xl glass text-sm">取消</button>
+            </div>
+          </div>
         </div>
       )}
     </div>
