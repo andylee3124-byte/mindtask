@@ -65,8 +65,10 @@ function TaskSheet({ task, onClose }: { task?: any; onClose: () => void }) {
     if (task) {
       updateTask(task.id, { text: text.trim(), dueDate: date || null, dueTime: startTime || null, dueEndTime: endTime || null, priority: priority as any })
     } else {
-      createTask(text.trim())
-      const newTask = Object.values((useDB as any).getState?.()?.db?.tasks || {})[0]
+      const newTask = createTask(text.trim())
+      if (newTask?.id) {
+        updateTask(newTask.id, { dueDate: date || null, dueTime: startTime || null, dueEndTime: endTime || null, priority: priority as any })
+      }
     }
     onClose()
   }
@@ -191,7 +193,7 @@ export function TaskPanel() {
     const finalEndTime = endTime || getEndTimeValue(startTime)
     const catMap: Record<string, string> = { high: 'work', medium: 'life', low: 'other' }
     if (existing) {
-      // update
+      updateEvent(existing.id, { title: task.text, date, startTime, endTime: finalEndTime, location: '', priority: priority as any })
     } else {
       const ev = createEvent(task.text, date, taskId, startTime, finalEndTime, '', priority as any)
     }
@@ -296,11 +298,11 @@ export function TaskPanel() {
                     className={`w-7 h-7 rounded-full border-2 flex items-center justify-center flex-shrink-0 mt-0.5 transition-all ${
                       task.done
                         ? 'bg-green-500 border-green-500 text-white'
-                        : `border-[var(--text-secondary)] hover:border-[var(--accent)] ${taskPri.color}`
+                        : 'border-[var(--text-secondary)] hover:border-[var(--accent)] bg-transparent'
                     }`}
                   >
                     {task.done && <Check size={12} />}
-                    {!task.done && <span className={`w-2 h-2 rounded-full ${taskPri.fill}`} />}
+                    {!task.done && <span className={`w-3 h-3 rounded-full border-1.5 ${taskPri.border || 'border-current'} opacity-60`} style={{ borderWidth: '1.5px' }} />}
                   </button>
 
                   <div className="flex-1 min-w-0">

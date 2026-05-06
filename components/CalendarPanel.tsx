@@ -105,7 +105,21 @@ export function CalendarPanel({ activeView: viewMode, onViewChange }: Props) {
 
   const prevMonth = () => setCurrentDate(new Date(year, month - 1, 1))
   const nextMonth = () => setCurrentDate(new Date(year, month + 1, 1))
-  const goToday = () => setCurrentDate(new Date())
+  const goToday = () => {
+    const today = new Date()
+    setCurrentDate(today)
+    setSelectedDate(today.toISOString().split('T')[0])
+  }
+  const prevWeek = () => {
+    const d = new Date(currentDate)
+    d.setDate(d.getDate() - 7)
+    setCurrentDate(d)
+  }
+  const nextWeek = () => {
+    const d = new Date(currentDate)
+    d.setDate(d.getDate() + 7)
+    setCurrentDate(d)
+  }
 
   const getWeekDates = () => {
     const start = new Date(year, month, 1)

@@ -1,7 +1,7 @@
 'use client'
 
 import React, { useState } from 'react'
-import { Layout, CheckSquare, Calendar, Network, Sun, Moon, Monitor, Settings, X, Mic, Zap, PanelsTopLeft, ListTodo, LayoutDashboard } from 'lucide-react'
+import { Sun, Moon, Monitor, Settings, X, Mic, Zap, PanelsTopLeft, ListTodo, LayoutDashboard, Network, CheckSquare, Calendar } from 'lucide-react'
 import { ThemeToggle } from './ThemeToggle'
 import { AICommandPanel } from './AICommandPanel'
 import { useDB } from '@/lib/db'
@@ -13,7 +13,6 @@ export function MainApp() {
   const { db, setTheme } = useDB()
   const [activeTab, setActiveTab] = useState<Tab>('mindmap')
   const [settingsOpen, setSettingsOpen] = useState(false)
-  const [headerCollapsed, setHeaderCollapsed] = useState(false)
   const [activeView, setActiveView] = useState<ViewMode>('day')
 
   const [MindMapPanel, setMindMapPanel] = useState<any>(null)
@@ -71,25 +70,47 @@ export function MainApp() {
   return (
     <div className="h-screen flex flex-col bg-[var(--bg-primary)]">
       {/* Header */}
-      <header className={`flex items-center justify-between px-5 py-3 glass border-b border-[var(--border)] ${headerCollapsed ? 'h-12' : 'h-14'}`}>
-        <div className="flex items-center gap-3">
+      <header className="flex items-center justify-between px-5 py-3 glass border-b border-[var(--border)] h-14">
+        {/* Left: MindTask branding */}
+        <div className="flex items-center gap-2">
           <PanelsTopLeft className="text-[var(--accent)]" size={22} />
           <h1 className="text-lg font-semibold">MindTask</h1>
         </div>
 
-        <div className="flex items-center gap-3">
-          {/* AI & Voice controls */}
-          <div className="relative">
-            <div className="flex items-center gap-2 mb-2">
-              <button className="flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-medium transition-all bg-gradient-to-r from-purple-500 to-indigo-500 text-white shadow-lg">
-                <Zap size={12} />
-                AI 开
-              </button>
-            </div>
-            <button className="p-3 rounded-2xl glass-card transition-all hover:bg-[var(--glass-bg)] hover:scale-105" title="语音输入（AI模式）">
-              <Mic size={20} />
-            </button>
-          </div>
+        {/* Center: 脑图/任务/日历 tabs */}
+        <div className="flex items-center gap-1">
+          <button
+            onClick={() => setActiveTab('mindmap')}
+            className={`flex items-center gap-1.5 px-4 py-2 rounded-xl text-sm font-medium transition-all ${activeTab === 'mindmap' ? 'bg-[var(--accent)] text-white shadow-md' : 'glass hover:bg-[var(--glass-bg)]'}`}
+          >
+            <Network size={16} />
+            脑图
+          </button>
+          <button
+            onClick={() => setActiveTab('tasks')}
+            className={`flex items-center gap-1.5 px-4 py-2 rounded-xl text-sm font-medium transition-all ${activeTab === 'tasks' ? 'bg-[var(--accent)] text-white shadow-md' : 'glass hover:bg-[var(--glass-bg)]'}`}
+          >
+            <CheckSquare size={16} />
+            任务
+          </button>
+          <button
+            onClick={() => setActiveTab('calendar')}
+            className={`flex items-center gap-1.5 px-4 py-2 rounded-xl text-sm font-medium transition-all ${activeTab === 'calendar' ? 'bg-[var(--accent)] text-white shadow-md' : 'glass hover:bg-[var(--glass-bg)]'}`}
+          >
+            <Calendar size={16} />
+            日历
+          </button>
+        </div>
+
+        {/* Right: AI + controls */}
+        <div className="flex items-center gap-2">
+          <button className="flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-medium transition-all bg-gradient-to-r from-purple-500 to-indigo-500 text-white shadow-lg">
+            <Zap size={12} />
+            AI 开
+          </button>
+          <button className="p-2.5 rounded-xl glass-card hover:bg-[var(--glass-bg)] transition-all" title="语音输入（AI模式）">
+            <Mic size={18} />
+          </button>
           <ThemeToggle />
           <button onClick={() => setSettingsOpen(true)} className="p-2 rounded-xl glass-card hover:bg-[var(--glass-bg)] transition-all" title="设置">
             <Settings size={18} />
@@ -97,51 +118,26 @@ export function MainApp() {
         </div>
       </header>
 
-      {/* Horizontal Tab Navigation */}
-      <nav className="flex gap-2 px-5 py-3 border-b border-[var(--border)]">
-        <button
-          onClick={() => setActiveTab('mindmap')}
-          className={`flex items-center gap-2 px-5 py-2.5 rounded-xl text-sm font-medium transition-all ${activeTab === 'mindmap' ? 'bg-[var(--accent)] text-white shadow-md' : 'glass hover:bg-[var(--glass-bg)]'}`}
-        >
-          <Network size={18} />
-          脑图
-        </button>
-        <button
-          onClick={() => setActiveTab('tasks')}
-          className={`flex items-center gap-2 px-5 py-2.5 rounded-xl text-sm font-medium transition-all ${activeTab === 'tasks' ? 'bg-[var(--accent)] text-white shadow-md' : 'glass hover:bg-[var(--glass-bg)]'}`}
-        >
-          <CheckSquare size={18} />
-          任务
-        </button>
-        <button
-          onClick={() => setActiveTab('calendar')}
-          className={`flex items-center gap-2 px-5 py-2.5 rounded-xl text-sm font-medium transition-all ${activeTab === 'calendar' ? 'bg-[var(--accent)] text-white shadow-md' : 'glass hover:bg-[var(--glass-bg)]'}`}
-        >
-          <Calendar size={18} />
-          日历
-        </button>
-      </nav>
-
-      {/* Calendar View Switcher — only shown in calendar tab */}
+      {/* Calendar View Switcher — centered below header, only when calendar tab active */}
       {activeTab === 'calendar' && (
-        <div className="flex items-center justify-center py-2 px-4 gap-1 glass border-b border-[var(--border)]">
+        <div className="flex items-center justify-center py-2 px-4 gap-2 border-b border-[var(--border)]">
           <button
             onClick={() => setActiveView('day')}
-            className={`flex-1 flex items-center justify-center gap-1.5 py-2.5 rounded-2xl text-sm font-medium transition-all ${activeView === 'day' ? 'bg-[var(--accent)] text-white' : 'glass text-[var(--text-secondary)]'}`}
+            className={`flex items-center justify-center gap-2 px-5 py-2 rounded-xl text-sm font-medium transition-all ${activeView === 'day' ? 'bg-[var(--accent)] text-white shadow-sm' : 'glass text-[var(--text-secondary)]'}`}
           >
             <ListTodo size={15} />
             日
           </button>
           <button
             onClick={() => setActiveView('week')}
-            className={`flex-1 flex items-center justify-center gap-1.5 py-2.5 rounded-2xl text-sm font-medium transition-all ${activeView === 'week' ? 'bg-[var(--accent)] text-white' : 'glass text-[var(--text-secondary)]'}`}
+            className={`flex items-center justify-center gap-2 px-5 py-2 rounded-xl text-sm font-medium transition-all ${activeView === 'week' ? 'bg-[var(--accent)] text-white shadow-sm' : 'glass text-[var(--text-secondary)]'}`}
           >
             <LayoutDashboard size={15} />
             周
           </button>
           <button
             onClick={() => setActiveView('month')}
-            className={`flex-1 flex items-center justify-center gap-1.5 py-2.5 rounded-2xl text-sm font-medium transition-all ${activeView === 'month' ? 'bg-[var(--accent)] text-white' : 'glass text-[var(--text-secondary)]'}`}
+            className={`flex items-center justify-center gap-2 px-5 py-2 rounded-xl text-sm font-medium transition-all ${activeView === 'month' ? 'bg-[var(--accent)] text-white shadow-sm' : 'glass text-[var(--text-secondary)]'}`}
           >
             <Calendar size={15} />
             月
@@ -150,7 +146,7 @@ export function MainApp() {
       )}
 
       {/* Content Area */}
-      <main className="flex-1 overflow-hidden">
+      <main className="flex-1 overflow-hidden relative">
         {activeTab === 'mindmap' && MindMapPanel && <MindMapPanel />}
         {activeTab === 'tasks' && TaskPanel && <TaskPanel />}
         {activeTab === 'calendar' && CalendarPanel && <CalendarPanel activeView={activeView} onViewChange={setActiveView} />}
