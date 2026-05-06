@@ -5,6 +5,7 @@ import { Sun, Moon, Monitor, Settings, X, Mic, Zap, PanelsTopLeft, ListTodo, Lay
 import { ThemeToggle } from './ThemeToggle'
 import { AICommandPanel } from './AICommandPanel'
 import { useDB } from '@/lib/db'
+import { useTaskNotifications, requestNotificationPermission, notificationsSupported } from '@/lib/notifications'
 
 type Tab = 'mindmap' | 'tasks' | 'calendar'
 type ViewMode = 'month' | 'week' | 'day'
@@ -18,6 +19,9 @@ export function MainApp() {
   const [MindMapPanel, setMindMapPanel] = useState<any>(null)
   const [TaskPanel, setTaskPanel] = useState<any>(null)
   const [CalendarPanel, setCalendarPanel] = useState<any>(null)
+
+  // Initialize task notifications
+  useTaskNotifications()
 
   React.useEffect(() => {
     import('./MindMapPanel').then(m => setMindMapPanel(() => m.MindMapPanel))
@@ -102,6 +106,29 @@ export function MainApp() {
                 </label>
               </div>
               <p className="text-[10px] text-[var(--text-secondary)] mt-1.5">备份包含所有脑图、任务和日程数据</p>
+            </div>
+
+            {/* Notification permission */}
+            <div>
+              <label className="text-sm font-medium text-[var(--text-secondary)] mb-2 block">任务提醒</label>
+              <button
+                onClick={async () => {
+                  if (notificationsSupported()) {
+                    alert('浏览器已授权通知权限')
+                  } else {
+                    const granted = await requestNotificationPermission()
+                    if (granted) {
+                      alert('已开启任务提醒！浏览器会准时通知到期的任务。')
+                    } else {
+                      alert('通知权限被拒绝，请在浏览器设置中开启')
+                    }
+                  }
+                }}
+                className="w-full py-2.5 rounded-2xl glass text-sm font-medium"
+              >
+                {notificationsSupported() ? '🔔 通知已开启' : '🔕 点击开启任务提醒'}
+              </button>
+              <p className="text-[10px] text-[var(--text-secondary)] mt-1.5">到期前5分钟发送浏览器通知</p>
             </div>
 
             <div className="text-center text-xs text-[var(--text-secondary)] pt-2">MindTask v1.0 · 脑图 × 任务 × 日历</div>
