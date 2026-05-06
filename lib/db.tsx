@@ -1,7 +1,7 @@
 'use client'
 
 import React, { createContext, useContext, useEffect, useState, useCallback } from 'react'
-import { DB, loadDB, saveDB, MindMap, Task, CalendarEvent, MindMapNode, generateId, getDefaultDB } from './types'
+import { DB, loadDB, saveDB, MindMap, Task, CalendarEvent, MindMapNode, generateId, getDefaultDB, exportDB as exportDBFunc, importDB as importDBFunc } from './types'
 
 interface DBContextType {
   db: DB
@@ -16,6 +16,9 @@ interface DBContextType {
   updateEvent: (id: string, updates: Partial<CalendarEvent>) => void
   deleteEvent: (id: string) => void
   setTheme: (theme: 'light' | 'dark' | 'system') => void
+  reloadDB: () => void
+  exportDB: () => string
+  importDB: (json: string) => void
 }
 
 const DBContext = createContext<DBContextType | null>(null)
@@ -187,7 +190,13 @@ export function DBProvider({ children }: { children: React.ReactNode }) {
       createMindMap, updateMindMap, deleteMindMap,
       createTask, updateTask, deleteTask, toggleTask,
       createEvent, updateEvent, deleteEvent,
-      setTheme
+      setTheme,
+      reloadDB: () => setDB(loadDB()),
+      exportDB: exportDBFunc,
+      importDB: (json: string) => {
+        importDBFunc(json)
+        setDB(loadDB())
+      }
     }}>
       {children}
     </DBContext.Provider>

@@ -10,7 +10,7 @@ type Tab = 'mindmap' | 'tasks' | 'calendar'
 type ViewMode = 'month' | 'week' | 'day'
 
 export function MainApp() {
-  const { db, setTheme } = useDB()
+  const { db, setTheme, exportDB, importDB } = useDB()
   const [activeTab, setActiveTab] = useState<Tab>('mindmap')
   const [settingsOpen, setSettingsOpen] = useState(false)
   const [activeView, setActiveView] = useState<ViewMode>('day')
@@ -60,6 +60,50 @@ export function MainApp() {
                 <div className="text-xs text-[var(--text-secondary)] mt-1">日历</div>
               </div>
             </div>
+
+            {/* Data backup */}
+            <div>
+              <label className="text-sm font-medium text-[var(--text-secondary)] mb-2 block">数据备份</label>
+              <div className="flex gap-2">
+                <button
+                  onClick={() => {
+                    const json = exportDB()
+                    const blob = new Blob([json], { type: 'application/json' })
+                    const url = URL.createObjectURL(blob)
+                    const a = document.createElement('a')
+                    a.href = url
+                    a.download = `mindtask-backup-${new Date().toISOString().split('T')[0]}.json`
+                    a.click()
+                    URL.revokeObjectURL(url)
+                  }}
+                  className="flex-1 py-2.5 rounded-2xl bg-[var(--accent)] text-white text-sm font-medium"
+                >
+                  导出备份
+                </button>
+                <label className="flex-1 py-2.5 rounded-2xl glass text-sm font-medium text-center cursor-pointer">
+                  导入备份
+                  <input type="file" accept=".json" className="hidden"
+                    onChange={e => {
+                      const f = e.target.files?.[0]
+                      if (!f) return
+                      const reader = new FileReader()
+                      reader.onload = ev => {
+                        try {
+                          importDB(ev.target?.result as string)
+                          window.location.reload()
+                        } catch {
+                          alert('导入失败，无效的备份文件')
+                        }
+                      }
+                      reader.readAsText(f)
+                      e.target.value = ''
+                    }}
+                  />
+                </label>
+              </div>
+              <p className="text-[10px] text-[var(--text-secondary)] mt-1.5">备份包含所有脑图、任务和日程数据</p>
+            </div>
+
             <div className="text-center text-xs text-[var(--text-secondary)] pt-2">MindTask v1.0 · 脑图 × 任务 × 日历</div>
           </div>
         </div>

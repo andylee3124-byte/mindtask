@@ -56,7 +56,7 @@ function computeSubtreeHeight(nodes: Record<string, MindMapNode>, nodeId: string
 
 /**
  * Assign (x, y) positions to ALL nodes in the tree using XMind-style layout.
- * Root goes on far left, children grow to the right.
+ * Root goes on far left, children grow to the right (or left if side='left').
  * siblings are vertically stacked with uniform spacing.
  * Each subtree height = sum of children heights + spacing.
  */
@@ -67,22 +67,30 @@ function layoutTree(
 ): Record<string, MindMapNode> {
   const result: Record<string, MindMapNode> = {}
 
-  function assignPositions(nodeId: string, x: number, topY: number): void {
+  function assignPositions(nodeId: string, x: number, topY: number, direction: 'left' | 'right'): void {
     const node = nodes[nodeId]
     if (!node) return
 
     const subtreeH = computeSubtreeHeight(nodes, nodeId)
     const nodeY = topY + subtreeH / 2
+    const actualX = direction === 'left' ? x - LAYOUT_HORIZONTAL_STEP : x + LAYOUT_HORIZONTAL_STEP
 
-    result[nodeId] = { ...node, x, y: nodeY }
+    result[nodeId] = { ...node, x: actualX, y: nodeY }
 
     if (node.children.length === 0) return
+
+    // Children inherit parent's direction, unless they have their own side set
+    const childDirection = node.side || direction
 
     let childY = topY
     for (let i = 0; i < node.children.length; i++) {
       const childId = node.children[i]
+      const childNode = nodes[childId]
+      if (!childNode) continue
       const childSubtreeH = computeSubtreeHeight(nodes, childId)
-      assignPositions(childId, x + LAYOUT_HORIZONTAL_STEP, childY)
+      // Child's direction: explicit side overrides parent direction
+      const childDir = childNode.side || childDirection
+      assignPositions(childId, actualX, childY, childDir)
       childY += childSubtreeH + LAYOUT_VERTICAL_SPACING
     }
   }
@@ -96,12 +104,24 @@ function layoutTree(
   result[rootId] = { ...root, x: rootX, y: rootY }
 
   // Assign all descendants
-  let childY = rootY - computeSubtreeHeight(nodes, rootId) / 2
-  for (let i = 0; i < root.children.length; i++) {
-    const childId = root.children[i]
-    const childSubtreeH = computeSubtreeHeight(nodes, childId)
-    assignPositions(childId, rootX + LAYOUT_HORIZONTAL_STEP, childY)
-    childY += childSubtreeH + LAYOUT_VERTICAL_SPACING
+  // First child determines the overall layout direction
+  if (root.children.length > 0) {
+    const firstChildId = root.children[0]
+    const firstChild = nodes[firstChildId]
+    // If first child is on the left side (x < rootX), use left direction for that branch
+    const firstChildDirection: 'left' | 'right' = firstChild && firstChild.x !== undefined && firstChild.x < rootX ? 'left' : 'right'
+
+    let childY = rootY - computeSubtreeHeight(nodes, rootId) / 2
+    for (let i = 0; i < root.children.length; i++) {
+      const childId = root.children[i]
+      const childNode = nodes[childId]
+      if (!childNode) continue
+      const childSubtreeH = computeSubtreeHeight(nodes, childId)
+      // Each branch uses the direction determined by its first child's position
+      const childDir = childNode.side || (i === 0 ? firstChildDirection : firstChildDirection)
+      assignPositions(childId, rootX, childY, childDir)
+      childY += childSubtreeH + LAYOUT_VERTICAL_SPACING
+    }
   }
 
   return result
@@ -585,11 +605,20 @@ export function MindMapPanel() {
     const parent = active!.nodes[parentId]
     const now = new Date().toISOString()
     const newId = `${Date.now()}-${Math.random().toString(36).substr(2, 5)}`
+    const isFirstChild = parent.children.length === 0
+    // Determine direction: inherit parent's side, or default to 'right'
+    const parentSide = parent.side || 'right'
+    // If this is the first child of root, check existing children to determine direction
+    const effectiveSide = (parentId === active!.rootId && isFirstChild)
+      ? 'right' // default new root children to right; user can drag to left manually
+      : parentSide
+    const xOffset = effectiveSide === 'left' ? -LAYOUT_HORIZONTAL_STEP : LAYOUT_HORIZONTAL_STEP
     const newNode: MindMapNode = {
       id: newId, text: '新节点', parentId, children: [],
       color: parent.color || DEFAULT_CHILD_COLOR,
-      x: parent.x + LAYOUT_HORIZONTAL_STEP,
+      x: parent.x + xOffset,
       y: parent.y,
+      side: effectiveSide,
       createdAt: now, updatedAt: now
     }
 
