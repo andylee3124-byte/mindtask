@@ -152,7 +152,7 @@ function TaskSheet({ task, onClose }: { task?: any; onClose: () => void }) {
 }
 
 export function TaskPanel() {
-  const { db, createTask, updateTask, deleteTask, toggleTask, createEvent, deleteEvent } = useDB()
+  const { db, createTask, updateTask, deleteTask, toggleTask, createEvent, updateEvent, deleteEvent } = useDB()
   const [filter, setFilter] = useState<FilterMode>('all')
   const [sort, setSort] = useState<SortMode>('date')
   const [sheetOpen, setSheetOpen] = useState(false)

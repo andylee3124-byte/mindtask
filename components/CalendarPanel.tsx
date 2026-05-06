@@ -1,7 +1,7 @@
 'use client'
 
 import React, { useState, useRef } from 'react'
-import { ChevronLeft, ChevronRight, Trash2, Calendar, LayoutGrid, List, MapPin, Clock, ChevronDown, ChevronUp, Copy, Edit3 } from 'lucide-react'
+import { ChevronLeft, ChevronRight, Trash2, Calendar, LayoutGrid, List, MapPin, Clock, ChevronDown, ChevronUp, Copy, Edit3, X } from 'lucide-react'
 import { useDB } from '@/lib/db'
 
 type ViewMode = 'month' | 'week' | 'day'
