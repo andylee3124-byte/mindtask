@@ -643,7 +643,7 @@ export function CalendarPanel({ activeView: viewMode, onViewChange }: Props) {
           <div className="relative glass-card rounded-2xl p-5 w-80 max-w-[90vw]" onClick={e => e.stopPropagation()}>
             <div className="flex items-center justify-between mb-4">
               <span className="font-semibold">编辑日程</span>
-              <button onClick={() => setEditingEvent(null)} className="p-1 rounded-lg hover:bg-white/20"><X size={16} /></button>
+              <button onClick={() => setEditingEvent(null)} className="p-1 rounded-lg hover:bg-white/20"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg></button>
             </div>
             <input
               className="w-full px-3 py-2.5 rounded-xl glass text-sm mb-3 outline-none"
