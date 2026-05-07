@@ -958,6 +958,96 @@ export function MindMapPanel() {
 
   const generateNodeId = () => `${Date.now()}-${Math.random().toString(36).substr(2, 9)}`
 
+  // ---- JSON format import ----
+  const handleImportJSON = (file: File) => {
+    const reader = new FileReader()
+    reader.onload = (e) => {
+      try {
+        const text = e.target?.result as string
+        const data = JSON.parse(text)
+
+        // Support two formats:
+        // 1. { "mindmaps": { "id": { ... } } } — full DB export
+        // 2. { "id": "...", "title": "...", "nodes": { ... } } — direct mindmap
+        let mindmapData: any = null
+        if (data.mindmaps) {
+          const keys = Object.keys(data.mindmaps)
+          mindmapData = data.mindmaps[keys[0]]
+        } else if (data.id && data.nodes) {
+          mindmapData = data
+        }
+
+        if (!mindmapData) {
+          alert('无效的 JSON 格式，请检查文件内容')
+          return
+        }
+
+        const title = mindmapData.title || '导入脑图'
+        const newMindmap = createMindMap(title)
+        const mindmapId = newMindmap.id
+
+        // Replace the auto-generated root node with the imported root
+        const nodes: Record<string, MindMapNode> = {}
+
+        // Helper: assign new IDs and rebuild the tree
+        const idMap: Record<string, string> = {}
+
+        const importNode = (oldNode: MindMapNode, newParentId: string | null): string => {
+          const newId = generateNodeId()
+          idMap[oldNode.id] = newId
+
+          const newNode: MindMapNode = {
+            id: newId,
+            text: oldNode.text || '新节点',
+            parentId: newParentId,
+            children: [],
+            x: oldNode.x ?? 0,
+            y: oldNode.y ?? 0,
+            color: oldNode.color || DEFAULT_CHILD_COLOR,
+            side: oldNode.side,
+            collapsed: oldNode.collapsed,
+            createdAt: new Date().toISOString(),
+            updatedAt: new Date().toISOString(),
+          }
+          nodes[newId] = newNode
+
+          // Recursively import children
+          if (oldNode.children && oldNode.children.length > 0) {
+            for (const childId of oldNode.children) {
+              const oldChild = mindmapData.nodes[childId]
+              if (!oldChild) continue
+              const childNewId = importNode(oldChild, newId)
+              nodes[newId].children.push(childNewId)
+            }
+          }
+
+          return newId
+        }
+
+        const rootOldId = mindmapData.rootId || Object.keys(mindmapData.nodes)[0]
+        const oldRoot = mindmapData.nodes[rootOldId]
+        if (!oldRoot) {
+          alert('无效的脑图数据：找不到根节点')
+          return
+        }
+
+        importNode(oldRoot, null)
+
+        // Update mindmap with imported nodes
+        updateMindMap(mindmapId, {
+          nodes,
+          rootId: idMap[rootOldId] || Object.keys(nodes)[0],
+        })
+
+        setActiveId(mindmapId)
+      } catch (err) {
+        console.error('JSON import failed:', err)
+        alert('导入失败，请检查文件格式')
+      }
+    }
+    reader.readAsText(file)
+  }
+
   const detectNodeColor = (topic: any): string => {
     const cls = topic['setClass'] || ''
     if (cls.includes('purple')) return 'from-purple-500 to-indigo-500'
@@ -1240,6 +1330,11 @@ export function MindMapPanel() {
             <FileDown size={14} />
             导入 XMind
             <input type="file" accept=".xmind" className="hidden" onChange={e => { const f = e.target.files?.[0]; if (f) handleImportXMind(f); e.target.value = '' }} />
+          </label>
+          <label className="w-full flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl glass-card hover:bg-[var(--glass-bg)] transition-all text-sm text-[var(--text-secondary)] cursor-pointer font-medium">
+            <FileDown size={14} />
+            导入 JSON
+            <input type="file" accept=".json" className="hidden" onChange={e => { const f = e.target.files?.[0]; if (f) handleImportJSON(f); e.target.value = '' }} />
           </label>
         </div>
       </aside>
